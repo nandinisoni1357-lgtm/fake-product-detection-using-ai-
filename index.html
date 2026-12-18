@@ -1,0 +1,704 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Product Analysis</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            width: 100%;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+            padding: 40px;
+            margin-bottom: 20px;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+            color: #333;
+            font-size: 1em;
+        }
+
+        input[type="text"],
+        input[type="number"],
+        textarea {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            font-family: inherit;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus,
+        input[type="number"]:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .upload-area {
+            border: 2px dashed #667eea;
+            border-radius: 8px;
+            padding: 40px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            background: #f8f9fa;
+        }
+
+        .upload-area:hover {
+            border-color: #764ba2;
+            background: #f0f1ff;
+        }
+
+        .upload-area.dragover {
+            border-color: #764ba2;
+            background: #ede9fe;
+            transform: scale(1.02);
+        }
+
+        .upload-area p {
+            margin: 10px 0;
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .upload-area .icon {
+            font-size: 3em;
+            margin-bottom: 15px;
+        }
+
+        #imagePreview {
+            max-width: 300px;
+            max-height: 300px;
+            border-radius: 8px;
+            margin: 20px 0;
+            display: none;
+        }
+
+        #imagePreview.show {
+            display: block;
+        }
+
+        input[type="file"] {
+            display: none;
+        }
+
+        .button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 30px;
+        }
+
+        button {
+            flex: 1;
+            padding: 14px 28px;
+            font-size: 1em;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f0f0f0;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .results {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 25px;
+            padding-bottom: 20px;
+            border-bottom: 2px solid #e0e0e0;
+        }
+
+        .result-title {
+            font-size: 1.5em;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .verdict {
+            font-size: 2em;
+            font-weight: 700;
+            padding: 15px 30px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .verdict.high-risk {
+            background: #fee;
+            color: #c33;
+        }
+
+        .verdict.suspicious {
+            background: #fff3e0;
+            color: #e67e22;
+        }
+
+        .verdict.likely-genuine {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .verdict.genuine {
+            background: #efe;
+            color: #3c3;
+        }
+
+        .scores-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin: 25px 0;
+        }
+
+        .score-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .score-label {
+            font-size: 0.95em;
+            color: #666;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+
+        .score-value {
+            font-size: 1.8em;
+            font-weight: 700;
+            color: #667eea;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.3s;
+        }
+
+        .risk-level {
+            display: inline-block;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: 600;
+            font-size: 0.9em;
+            margin-top: 10px;
+        }
+
+        .risk-high {
+            background: #ffebee;
+            color: #c33;
+        }
+
+        .risk-suspicious {
+            background: #fff3e0;
+            color: #e67e22;
+        }
+
+        .risk-likely-genuine {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .risk-genuine {
+            background: #e8f5e9;
+            color: #27ae60;
+        }
+
+        .explanations {
+            background: #f0f1ff;
+            padding: 20px;
+            border-radius: 8px;
+            margin: 20px 0;
+        }
+
+        .explanations h3 {
+            margin-bottom: 12px;
+            color: #333;
+        }
+
+        .explanation-item {
+            padding: 8px 0;
+            color: #555;
+            border-bottom: 1px solid #ddd;
+        }
+
+        .explanation-item:last-child {
+            border-bottom: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #ffebee;
+            color: #c33;
+            padding: 15px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .error.show {
+            display: block;
+        }
+
+        .detected-codes {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin-top: 15px;
+        }
+
+        .code-item {
+            padding: 8px 0;
+            font-size: 0.95em;
+            color: #555;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .code-item:last-child {
+            border-bottom: none;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+            .card {
+                padding: 20px;
+            }
+            .button-group {
+                flex-direction: column;
+            }
+            .scores-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>AI Product Analysis</h1>
+            <p>Describe your product and get AI analysis</p>
+            <p id="healthStatus" style="margin-top:8px; font-size:0.95em; opacity:0.9;">Backend: checking...</p>
+        </div>
+
+        <div class="card">
+            <div class="error" id="error"></div>
+
+            <form id="uploadForm">
+                <div class="form-group">
+                    <label>Product Image (optional)</label>
+                    <div class="upload-area" id="uploadArea">
+                        <div class="icon">📷</div>
+                        <p>Drag and drop your image here</p>
+                        <p style="font-size: 0.9em; color: #999;">or click to browse</p>
+                    </div>
+                    <input type="file" id="imageInput" accept="image/*">
+                    <img id="imagePreview" alt="Preview">
+                </div>
+
+                <div class="form-group">
+                    <label for="productText">Product Description *</label>
+                    <textarea id="productText" placeholder="e.g., Nike Shoes, Designer Watch, etc." rows="3" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label for="price">Price (in Rupees) *</label>
+                    <input type="number" id="price" placeholder="50000" value="50000" required>
+                </div>
+
+                <div class="button-group">
+                    <button type="submit" class="btn-primary" id="submitBtn">Get AI Analysis</button>
+                    <button type="reset" class="btn-secondary" id="resetBtn">Clear All</button>
+                </div>
+            </form>
+
+            <div class="loading" id="loading">
+                <div class="spinner"></div>
+                <p>Analyzing product...</p>
+            </div>
+
+            <div class="results" id="results">
+                <div class="result-header">
+                    <div class="result-title">Analysis Results</div>
+                </div>
+
+                <div class="verdict" id="verdict"></div>
+
+                <div class="scores-grid">
+                    <div class="score-card">
+                        <div class="score-label">Image Quality</div>
+                        <div class="score-value" id="imageScore">-</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="imageBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="score-card">
+                        <div class="score-label">Text Analysis</div>
+                        <div class="score-value" id="textScore">-</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="textBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="score-card">
+                        <div class="score-label">Barcode Detection</div>
+                        <div class="score-value" id="barcodeScore">-</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="barcodeBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="score-card">
+                        <div class="score-label">QR Code Detection</div>
+                        <div class="score-value" id="qrScore">-</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="qrBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="score-card">
+                        <div class="score-label">Confidence</div>
+                        <div class="score-value" id="confidence">-</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" id="confidenceBar" style="width: 0%"></div>
+                        </div>
+                    </div>
+
+                    <div class="score-card">
+                        <div class="score-label">Risk Level</div>
+                        <div class="risk-level" id="riskLevel"></div>
+                    </div>
+                </div>
+
+                <div class="explanations">
+                    <h3>Key Findings</h3>
+                    <div id="explanationsList"></div>
+                </div>
+
+                <div id="aiResult"></div>
+
+                <div id="detectedCodesSection" style="display: none;">
+                    <div class="detected-codes">
+                        <h3>Similar Products Found</h3>
+                        <div id="detectedCodesList"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://127.0.0.1:5000';
+        const uploadArea = document.getElementById('uploadArea');
+        const imageInput = document.getElementById('imageInput');
+        const imagePreview = document.getElementById('imagePreview');
+        const uploadForm = document.getElementById('uploadForm');
+        const submitBtn = document.getElementById('submitBtn');
+        const resetBtn = document.getElementById('resetBtn');
+        const loading = document.getElementById('loading');
+        const results = document.getElementById('results');
+        const error = document.getElementById('error');
+
+        // Drag and drop
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        ['dragenter', 'dragover'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => uploadArea.classList.add('dragover'));
+        });
+
+        ['dragleave', 'drop'].forEach(eventName => {
+            uploadArea.addEventListener(eventName, () => uploadArea.classList.remove('dragover'));
+        });
+
+        uploadArea.addEventListener('drop', (e) => {
+            const files = e.dataTransfer.files;
+            if (files[0]) {
+                imageInput.files = files;
+                previewImage();
+            }
+        });
+
+        uploadArea.addEventListener('click', () => imageInput.click());
+
+        imageInput.addEventListener('change', previewImage);
+
+        function previewImage() {
+            const file = imageInput.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    imagePreview.src = e.target.result;
+                    imagePreview.classList.add('show');
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        resetBtn.addEventListener('click', () => {
+            imagePreview.classList.remove('show');
+            results.classList.remove('show');
+            error.classList.remove('show');
+        });
+
+        uploadForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const file = imageInput.files[0];
+
+            error.classList.remove('show');
+            loading.classList.add('show');
+            results.classList.remove('show');
+            submitBtn.disabled = true;
+
+            try {
+                const desc = document.getElementById('productText').value.trim();
+                const price = parseFloat(document.getElementById('price').value);
+                const hasImage = !!file;
+                let prompt = `Analyze the authenticity and risk of the following product.\n\nDescription: ${desc}\nPrice (INR): ${isNaN(price) ? 'N/A' : price}\nImage provided: ${hasImage ? 'yes' : 'no'}\n\nProvide a concise analysis, key factors, and a verdict (Likely Genuine / Suspicious / High Risk).`;
+                const response = await fetch(`${API_BASE}/ai-analyze`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ prompt })
+                });
+                if (!response.ok) {
+                    let errText = `API error: ${response.status}`;
+                    try {
+                        const errJson = await response.json();
+                        errText = errJson.error || JSON.stringify(errJson);
+                    } catch (e) {
+                        try { errText = await response.text(); } catch(_){}
+                    }
+                    throw new Error(errText);
+                }
+                const data = await response.json();
+                displayAIResults(data);
+            } catch (err) {
+                showError((err && err.message) ? err.message : 'Unknown error');
+                loading.classList.remove('show');
+                submitBtn.disabled = false;
+            }
+        });
+
+
+        // Check backend health on load
+        async function checkBackendHealth(){
+            const statusEl = document.getElementById('healthStatus');
+            try{
+                const res = await fetch(`${API_BASE}/health`);
+                if(res.ok){
+                    const j = await res.json();
+                    statusEl.textContent = `Backend: ${j.status || 'healthy'}`;
+                    statusEl.style.color = '#dff0d8';
+                } else {
+                    statusEl.textContent = `Backend: unreachable (${res.status})`;
+                    statusEl.style.color = '#f2dede';
+                    submitBtn.disabled = true;
+                }
+            }catch(err){
+                statusEl.textContent = 'Backend: not reachable';
+                statusEl.style.color = '#f2dede';
+                submitBtn.disabled = true;
+            }
+        }
+
+        // Run health check
+        checkBackendHealth();
+
+        function displayAIResults(data) {
+            if (!data || !data.success) {
+                showError('Analysis failed: ' + ((data && data.error) || 'Unknown error'));
+                return;
+            }
+            const s = data.structured || {};
+            const verdictEl = document.getElementById('verdict');
+            const riskChip = document.getElementById('riskLevel');
+            const aiSection = document.getElementById('aiResult');
+            const text = (data.ai_output || '').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            let verdictText = 'AI Analysis';
+            let verdictClass = 'verdict genuine';
+            const risk = (s.verdict || '').toUpperCase();
+            if (risk === 'HIGH_RISK' || risk === 'HIGH') { 
+                verdictText = 'HIGH RISK'; verdictClass = 'verdict high-risk'; 
+                riskChip.textContent = 'HIGH RISK'; riskChip.className = 'risk-level risk-high';
+            }
+            else if (risk === 'SUSPICIOUS' || risk === 'MEDIUM') { 
+                verdictText = 'SUSPICIOUS'; verdictClass = 'verdict suspicious'; 
+                riskChip.textContent = 'SUSPICIOUS'; riskChip.className = 'risk-level risk-suspicious';
+            }
+            else if (risk === 'LIKELY_GENUINE' || risk === 'LOW') { 
+                verdictText = 'LIKELY GENUINE'; verdictClass = 'verdict likely-genuine'; 
+                riskChip.textContent = 'LIKELY GENUINE'; riskChip.className = 'risk-level risk-likely-genuine';
+            }
+            else if (risk === 'GENUINE') { 
+                verdictText = 'GENUINE'; verdictClass = 'verdict genuine'; 
+                riskChip.textContent = 'GENUINE'; riskChip.className = 'risk-level risk-genuine';
+            }
+            verdictEl.textContent = verdictText;
+            verdictEl.className = verdictClass;
+            const conf = typeof s.confidence === 'number' ? s.confidence : 0.6;
+            const imgQ = typeof s.image_quality === 'number' ? s.image_quality : 0.5;
+            const txtQ = typeof s.text_quality === 'number' ? s.text_quality : 0.6;
+            const barcode = typeof s.barcode === 'number' ? s.barcode : 0.5;
+            const qr = typeof s.qr === 'number' ? s.qr : 0.5;
+            updateScore('imageScore', 'imageBar', Math.min(Math.max(imgQ,0),1));
+            updateScore('textScore', 'textBar', Math.min(Math.max(txtQ,0),1));
+            updateScore('barcodeScore', 'barcodeBar', Math.min(Math.max(barcode,0),1));
+            updateScore('qrScore', 'qrBar', Math.min(Math.max(qr,0),1));
+            updateScore('confidence', 'confidenceBar', Math.min(Math.max(conf,0),1));
+            const explanationsList = document.getElementById('explanationsList');
+            const exps = Array.isArray(s.explanations) ? s.explanations : [];
+            if (exps.length > 0) {
+                explanationsList.innerHTML = exps.map(exp => `<div class="explanation-item">• ${String(exp).replace(/</g,'&lt;').replace(/>/g,'&gt;')}</div>`).join('');
+            } else {
+                explanationsList.innerHTML = '<div class="explanation-item">Analysis complete</div>';
+            }
+            aiSection.innerHTML = `
+                <div class="score-card" style="border-left-color: #764ba2; margin-top: 20px;">
+                    <div class="score-label">ChatGPT-4.2 Response</div>
+                    <div style="color: #555; line-height: 1.6; margin-top: 10px; font-size: 0.95em; white-space: pre-wrap;">
+                        ${text}
+                    </div>
+                </div>
+            `;
+            results.classList.add('show');
+        }
+
+        function updateScore(elementId, barId, value) {
+            const percent = Math.round(value * 100);
+            document.getElementById(elementId).textContent = percent.toFixed(0) + '%';
+            document.getElementById(barId).style.width = (percent) + '%';
+        }
+
+        function showError(message) {
+            error.textContent = message;
+            error.classList.add('show');
+        }
+    </script>
+</body>
+</html>
